@@ -1,4 +1,262 @@
-<!-- UI Helpers (Always Available Immediately) -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>North Pole Exchange — $50 Secret Santa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #0a1f16;
+      color: #f8fafc;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(220, 38, 38, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 85% 75%, rgba(234, 179, 8, 0.12) 0%, transparent 40%);
+      min-height: 100vh;
+    }
+    h1, h2, .serif-title {
+      font-family: 'Fraunces', serif;
+    }
+    .glass-card {
+      background: rgba(17, 39, 29, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .snowflake {
+      position: fixed;
+      top: -10px;
+      color: rgba(255, 255, 255, 0.18);
+      user-select: none;
+      pointer-events: none;
+      z-index: 0;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(360deg);
+      }
+    }
+  </style>
+</head>
+<body class="relative overflow-x-hidden">
+  <!-- Subtle Snowflakes -->
+  <div id="snow-container"></div>
+
+  <!-- Top Header -->
+  <header class="relative z-10 border-b border-amber-300/60 bg-gradient-to-r from-[#fef3c7] via-[#fffbeb] to-[#fde68a] shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl drop-shadow-sm">🎄</span>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#0a1f16]">North Pole Exchange</h1>
+          <p class="text-xs text-[#7f1d1d] font-bold flex items-center gap-2">
+            <span class="inline-block px-2 py-0.5 rounded-full bg-red-700/15 text-[#7f1d1d] border border-red-700/30 font-extrabold">$50 Limit</span>
+            <span>10-Friend Holiday Gift Exchange</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span id="demo-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full bg-amber-900/15 text-[#78350f] border border-amber-800/30">
+          ✨ Demo Preview Mode
+        </span>
+        <div id="user-nav" class="hidden flex items-center gap-3">
+          <span id="nav-user-name" class="text-sm font-bold text-[#0a1f16]"></span>
+          <button type="button" onclick="handleLogout()" class="text-xs px-3 py-1.5 rounded-lg bg-[#0a1f16] hover:bg-[#143627] text-amber-100 font-semibold transition shadow-sm">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="relative z-10 max-w-5xl mx-auto px-4 py-8">
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium"></div>
+
+    <!-- AUTH VIEW -->
+    <section id="auth-view" class="max-w-md mx-auto mt-6">
+      <div class="glass-card rounded-2xl p-6 sm:p-8 shadow-2xl">
+        <div class="text-center mb-6">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-red-500/20 border border-red-400/30 text-3xl mb-3">🎁</div>
+          <h2 class="text-2xl font-bold text-white">Join the Gift Exchange</h2>
+          <p class="text-sm text-emerald-200/75 mt-1">Create your profile, add $50 gift ideas, and get matched with a friend.</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black/30 mb-6">
+          <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="py-2 text-sm font-semibold rounded-lg bg-red-600 text-white transition">Sign In</button>
+          <button type="button" id="tab-signup" onclick="switchAuthTab('signup')" class="py-2 text-sm font-semibold rounded-lg text-emerald-200/70 hover:text-white transition">Create Profile</button>
+        </div>
+
+        <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+          <div id="signup-name-group" class="hidden">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-emerald-200/80 mb-1.5">Your Name</label>
+            <input type="text" id="auth-name" placeholder="e.g., Jordan" class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/15 text-white placeholder-white/35 focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-emerald-200/80 mb-1.5">Email Address</label>
+            <input type="email" id="auth-email" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/15 text-white placeholder-white/35 focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-emerald-200/80 mb-1.5">Password</label>
+            <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/15 text-white placeholder-white/35 focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-semibold shadow-lg shadow-red-950/50 transition">
+            Sign In
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- DASHBOARD VIEW -->
+    <section id="dashboard-view" class="hidden space-y-6">
+      <!-- Group Progress & Admin Bar -->
+      <div class="glass-card rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="text-sm font-semibold text-amber-300">Group Roster</span>
+            <span id="participant-count-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">0 / 10 Joined</span>
+          </div>
+          <div id="participant-pills" class="flex flex-wrap gap-1.5 mt-2.5"></div>
+        </div>
+
+        <!-- Admin Controls -->
+        <div id="admin-panel" class="hidden flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-3 md:pt-0 border-t md:border-t-0 border-white/10">
+          <span class="text-xs text-amber-200/80 font-medium">👑 Organizer Controls:</span>
+          <button type="button" id="draw-names-btn" onclick="handleDrawNames()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+            <span>🎲 Draw Secret Santa Names</span>
+          </button>
+          <button type="button" id="reset-draw-btn" onclick="handleResetDraw()" class="hidden px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-emerald-100 transition">
+            Reset Draw
+          </button>
+        </div>
+      </div>
+
+      <!-- Two-Column Main Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- LEFT: Secret Santa Assignment Card (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="glass-card rounded-2xl p-6 border-amber-400/25 relative overflow-hidden">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                <span>🎅</span> Your Match
+              </h2>
+              <span class="text-xs px-2.5 py-1 rounded-full bg-red-500/20 text-red-200 border border-red-400/30 font-medium">Max $50</span>
+            </div>
+
+            <!-- Before Draw -->
+            <div id="match-pending" class="text-center py-8 px-4 rounded-xl bg-black/25 border border-dashed border-white/15">
+              <div class="text-4xl mb-3">⏳</div>
+              <p class="font-semibold text-emerald-100">Waiting for Names to Be Drawn</p>
+              <p class="text-xs text-emerald-200/70 mt-1.5 leading-relaxed">
+                Fill out your $50 wishlist on the right while everyone joins. Once all 10 friends are in, the organizer will trigger the randomizer!
+              </p>
+            </div>
+
+            <!-- After Draw: Unrevealed Gift Box -->
+            <div id="match-locked" class="hidden text-center py-8 px-4 rounded-xl bg-gradient-to-b from-red-950/60 to-black/40 border border-red-400/30">
+              <div class="text-5xl mb-3 animate-bounce">🎁</div>
+              <p class="font-bold text-lg text-white">Your Secret Santa Match is Ready!</p>
+              <p class="text-xs text-emerald-200/75 mt-1 mb-5">Make sure nobody is looking over your shoulder.</p>
+              <button type="button" onclick="revealMatch()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm shadow-lg transition">
+                ✨ Tap to Unwrap Your Person
+              </button>
+            </div>
+
+            <!-- After Draw: Revealed Match -->
+            <div id="match-revealed" class="hidden space-y-4">
+              <div class="p-4 rounded-xl bg-gradient-to-r from-red-600/25 to-amber-500/20 border border-amber-400/30">
+                <p class="text-xs uppercase tracking-wider text-amber-300 font-semibold">You are buying a gift for</p>
+                <p id="recipient-name" class="text-2xl font-bold text-white mt-0.5 serif-title"></p>
+              </div>
+
+              <div id="recipient-notes-box" class="hidden p-3.5 rounded-xl bg-black/30 border border-white/10">
+                <p class="text-xs font-semibold text-emerald-300 uppercase tracking-wider mb-1">Sizes, Preferences & Notes</p>
+                <p id="recipient-notes" class="text-sm text-emerald-50/90 whitespace-pre-line"></p>
+              </div>
+
+              <div>
+                <p class="text-xs font-semibold text-emerald-300 uppercase tracking-wider mb-2">Their $50 Wishlist</p>
+                <div id="recipient-wishlist" class="space-y-2.5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Your $50 Profile & Wishlist (7 cols) -->
+        <div class="lg:col-span-7">
+          <div class="glass-card rounded-2xl p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <div>
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                  <span>📝</span> Your $50 Gift Profile
+                </h2>
+                <p class="text-xs text-emerald-200/70 mt-0.5">Add links and ideas around $50 so your Secret Santa knows what to get you.</p>
+              </div>
+              <span id="wishlist-total-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-white/10 text-emerald-200">0 items</span>
+            </div>
+
+            <!-- Add Gift Form -->
+            <form onsubmit="handleAddGift(event)" class="p-4 rounded-xl bg-black/25 border border-white/10 space-y-3 mb-6">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-2">
+                  <label class="block text-xs text-emerald-200/80 mb-1">Gift Idea *</label>
+                  <input type="text" id="gift-title" required placeholder="e.g., French Press Coffee Maker" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-sm text-white placeholder-white/30 focus:outline-none focus:border-amber-400" />
+                </div>
+                <div>
+                  <label class="block text-xs text-emerald-200/80 mb-1">Est. Price ($50 max) *</label>
+                  <div class="relative">
+                    <span class="absolute left-3 top-2 text-sm text-emerald-200/60">$</span>
+                    <input type="number" id="gift-price" required min="1" max="50" step="0.01" placeholder="45" class="w-full pl-7 pr-3 py-2 rounded-lg bg-black/40 border border-white/15 text-sm text-white placeholder-white/30 focus:outline-none focus:border-amber-400" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-3">
+                <div class="flex-1">
+                  <label class="block text-xs text-emerald-200/80 mb-1">Direct Product Link (optional)</label>
+                  <input type="url" id="gift-url" placeholder="https://amazon.com/..." class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-sm text-white placeholder-white/30 focus:outline-none focus:border-amber-400" />
+                </div>
+                <div class="flex items-end">
+                  <button type="submit" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition whitespace-nowrap">
+                    + Add Gift
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <!-- Current Wishlist Items -->
+            <div id="my-wishlist-container" class="space-y-2.5 mb-6"></div>
+
+            <!-- Sizes & Notes -->
+            <div class="pt-4 border-t border-white/10">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-emerald-200/80 mb-1.5">
+                Shirt/Shoe Sizes, Favorite Colors, or Allergies
+              </label>
+              <textarea id="my-notes" rows="2" placeholder="e.g., Hoodie size L, love dark roast coffee, no scented candles please!" class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/15 text-sm text-white placeholder-white/30 focus:outline-none focus:border-amber-400"></textarea>
+              <div class="flex justify-end mt-2.5">
+                <button type="button" onclick="handleSaveNotes()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition">
+                  Save Notes
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- UI Helpers (Always Available Immediately) -->
   <script>
     let authMode = 'login';
 
@@ -41,6 +299,21 @@
     window.getAuthMode = function () {
       return authMode;
     };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const snowContainer = document.getElementById('snow-container');
+      if (!snowContainer) return;
+      for (let i = 0; i < 24; i++) {
+        const flake = document.createElement('div');
+        flake.className = 'snowflake';
+        flake.textContent = '❄';
+        flake.style.left = Math.random() * 100 + 'vw';
+        flake.style.fontSize = (Math.random() * 10 + 10) + 'px';
+        flake.style.animationDuration = (Math.random() * 10 + 10) + 's';
+        flake.style.animationDelay = (Math.random() * 10) + 's';
+        snowContainer.appendChild(flake);
+      }
+    });
   </script>
 
   <!-- Firebase SDKs & App Logic -->
@@ -77,18 +350,6 @@
     let allUsers = {};
     let exchangeConfig = { isDrawn: false, adminUid: null };
     let matchUnwrapped = false;
-
-    const snowContainer = document.getElementById('snow-container');
-    for (let i = 0; i < 24; i++) {
-      const flake = document.createElement('div');
-      flake.className = 'snowflake';
-      flake.textContent = '❄';
-      flake.style.left = Math.random() * 100 + 'vw';
-      flake.style.fontSize = (Math.random() * 10 + 10) + 'px';
-      flake.style.animationDuration = (Math.random() * 10 + 10) + 's';
-      flake.style.animationDelay = (Math.random() * 10) + 's';
-      snowContainer.appendChild(flake);
-    }
 
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
@@ -314,7 +575,7 @@
                   : `<span class="text-xs text-white/35 mt-1 block">No link provided</span>`
               }
             </div>
-            <button onclick="handleRemoveGift(${idx})" class="text-xs px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-200 transition">
+            <button type="button" onclick="handleRemoveGift(${idx})" class="text-xs px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-200 transition">
               Remove
             </button>
           </div>`
@@ -392,3 +653,4 @@
     }
   </script>
 </body>
+</html>
